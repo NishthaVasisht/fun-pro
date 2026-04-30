@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creative Spin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300..700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+:root{
+  --cr:#C31F0F;--cr-l:#f5dbd9;--cr-g:rgba(195,31,15,0.22);
+  --sl:#C0CFDB;--sl-d:#8fa8bc;--sl-l:#e8eff4;
+  --bg:#fdfcfb;--sf:#fff;--bd:rgba(195,31,15,0.09);
+  --tx:#2a1a17;--tm:#7a6762;--tf:#c0b6b3;
+  --fd:"Instrument Serif",Georgia,serif;
+  --fb:"DM Sans",sans-serif;
+  --ez:cubic-bezier(0.16,1,0.3,1);
+}
+body{min-height:100dvh;font-family:var(--fb);color:var(--tx);background:var(--bg);display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
+
+#confC{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:999}
+
+nav{width:100%;padding:.9rem 1.5rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bd);background:var(--sf);position:sticky;top:0;z-index:10;backdrop-filter:blur(8px)}
+.logo{display:flex;align-items:center;gap:.45rem}
+.logo svg{color:var(--cr)}
+.logo-t{font-family:var(--fd);font-size:1.2rem;font-style:italic}
+.logo-t span{color:var(--cr)}
+.tag{font-size:.72rem;color:var(--tf);font-weight:400}
+
+main{width:100%;max-width:960px;padding:1.75rem 1.5rem 5rem;display:flex;flex-direction:column;align-items:center;gap:1.5rem}
+
+.headline{text-align:center}
+.headline h1{font-family:var(--fd);font-size:clamp(2rem,1.2rem + 2.5vw,3.1rem);line-height:1.15;font-style:italic}
+.headline h1 em{color:var(--cr);font-style:normal}
+.headline p{margin-top:.55rem;color:var(--tm);font-size:.95rem;font-weight:300;max-width:46ch;margin-inline:auto;line-height:1.65}
+
+/* category filter */
+.cats{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin-top:.25rem}
+.cat-btn{
+  padding:.3rem .85rem;border-radius:999px;font-family:var(--fb);font-size:.75rem;
+  font-weight:600;cursor:pointer;border:1.5px solid var(--bd);background:var(--sf);
+  color:var(--tm);transition:all .18s var(--ez);letter-spacing:.02em;
+}
+.cat-btn:hover{border-color:var(--cr);color:var(--cr)}
+.cat-btn.active{background:var(--cr);color:#fff;border-color:var(--cr);box-shadow:0 3px 10px var(--cr-g)}
+.cat-btn.active:hover{background:#d94c3c}
+
+.wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:.75rem;width:100%}
+.wheel-con{position:relative;width:min(480px,92vw);height:min(480px,92vw);display:flex;align-items:center;justify-content:center}
+.ptr{position:absolute;top:-16px;left:50%;transform:translateX(-50%);z-index:10;filter:drop-shadow(0 3px 7px var(--cr-g))}
+#wc{border-radius:50%;cursor:pointer;width:min(480px,92vw);height:min(480px,92vw);box-shadow:0 0 0 5px #fff,0 0 0 8px var(--sl),0 16px 48px rgba(42,26,23,.14)}
+
+#spinBtn{
+  position:absolute;width:clamp(62px,14%,80px);height:clamp(62px,14%,80px);
+  border-radius:50%;background:var(--cr);border:4px solid #fff;
+  color:#fff;font-family:var(--fb);font-size:clamp(.62rem,1.6vw,.78rem);
+  font-weight:700;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;
+  box-shadow:0 4px 16px var(--cr-g);z-index:20;
+  transition:transform .18s var(--ez),box-shadow .18s var(--ez);
+  animation:wobble 3.5s ease-in-out infinite;
+}
+@keyframes wobble{0%,100%{transform:scale(1) rotate(0)}28%{transform:scale(1.04) rotate(-2.5deg)}72%{transform:scale(1.04) rotate(2.5deg)}}
+#spinBtn:hover{animation:none;transform:scale(1.1);box-shadow:0 8px 28px var(--cr-g)}
+#spinBtn:active{transform:scale(.95)}
+#spinBtn:disabled{opacity:.55;cursor:not-allowed;animation:none;transform:none}
+#spinBtn.going{animation:pulse .45s ease-in-out infinite alternate}
+@keyframes pulse{from{box-shadow:0 4px 16px var(--cr-g)}to{box-shadow:0 8px 32px rgba(195,31,15,.55)}}
+
+.float-e{position:fixed;pointer-events:none;z-index:998;font-size:1.7rem;animation:floatUp 1.5s var(--ez) forwards}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(.7) rotate(0)}100%{opacity:0;transform:translateY(-200px) scale(1.4) rotate(25deg)}}
+
+/* result */
+.rc{
+  width:100%;max-width:520px;background:var(--sf);border:2px solid var(--cr-l);
+  border-radius:1.6rem;padding:1.75rem 2rem;text-align:center;
+  box-shadow:0 6px 24px rgba(42,26,23,.08);
+  opacity:0;transform:translateY(14px) scale(.97);
+  transition:opacity .45s var(--ez),transform .45s var(--ez);
+  pointer-events:none;
+}
+.rc.vis{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+.rc.pop{animation:cpop .5s var(--ez)}
+@keyframes cpop{0%{transform:scale(.97)}40%{transform:scale(1.05)}100%{transform:scale(1)}}
+.re{font-size:3rem;margin-bottom:.45rem;display:block}
+.re.boing{animation:boing .6s var(--ez)}
+@keyframes boing{0%{transform:scale(.4) rotate(-12deg)}55%{transform:scale(1.3) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
+.rl{font-size:.7rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--cr);margin-bottom:.35rem}
+.rcat{display:inline-block;font-size:.7rem;font-weight:600;padding:.18rem .65rem;border-radius:999px;margin-bottom:.6rem;letter-spacing:.04em}
+.rtit{font-family:var(--fd);font-size:clamp(1.6rem,1.2rem + 1vw,2.1rem);line-height:1.2;color:var(--tx);font-style:italic;margin-bottom:.6rem}
+.rdesc{font-size:.9rem;color:var(--tm);line-height:1.65;max-width:40ch;margin-inline:auto}
+.rnudge{margin-top:.9rem;display:inline-block;background:var(--sl-l);color:var(--sl-d);font-size:.78rem;font-weight:600;padding:.38rem 1rem;border-radius:999px}
+.ragain{display:inline-flex;align-items:center;gap:.35rem;margin-top:.85rem;margin-left:.5rem;background:none;border:1.5px solid var(--cr-l);color:var(--cr);border-radius:999px;padding:.38rem .9rem;font-family:var(--fb);font-size:.78rem;font-weight:600;cursor:pointer;transition:all .18s var(--ez)}
+.ragain:hover{background:var(--cr-l);border-color:var(--cr)}
+
+.streak{display:flex;align-items:center;justify-content:center;gap:.35rem;font-size:.82rem;color:var(--tm);min-height:1.8rem}
+.sbadge{background:linear-gradient(135deg,var(--cr),#e84c3a);color:#fff;font-size:.7rem;font-weight:700;padding:.2rem .65rem;border-radius:999px;letter-spacing:.04em}
+
+/* count badge */
+.count-badge{font-size:.78rem;color:var(--tf);text-align:center;margin-top:-.5rem}
+.count-badge strong{color:var(--tm)}
+
+/* activities panel */
+.acts{width:100%;max-width:680px}
+.acts summary{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.4rem;font-size:.85rem;color:var(--tm);font-weight:500;list-style:none;user-select:none;padding:.5rem;border-radius:.5rem;transition:color .18s}
+.acts summary:hover{color:var(--cr)}
+.acts summary::-webkit-details-marker{display:none}
+.chev{transition:transform .25s ease}
+details[open] .chev{transform:rotate(180deg)}
+.agrid{display:flex;flex-wrap:wrap;gap:.4rem;padding:.85rem 0 .25rem;justify-content:center}
+.achip{display:flex;align-items:center;gap:.3rem;background:var(--sf);border:1px solid var(--bd);border-radius:999px;padding:.28rem .75rem;font-size:.76rem;color:var(--tm);cursor:default;transition:all .18s}
+.achip:hover{border-color:var(--cr);color:var(--cr);transform:scale(1.05)}
+.aform{margin-top:.85rem;display:flex;gap:.4rem;width:100%;justify-content:center;flex-wrap:wrap}
+.ainp{flex:1;min-width:180px;max-width:255px;padding:.46rem 1rem;border:1.5px solid var(--sl);border-radius:999px;font-family:var(--fb);font-size:.875rem;color:var(--tx);background:var(--sf);outline:none;transition:border-color .18s,box-shadow .18s}
+.ainp:focus{border-color:var(--cr);box-shadow:0 0 0 3px rgba(195,31,15,.1)}
+.ainp::placeholder{color:var(--tf)}
+.abtn{padding:.46rem 1.2rem;background:var(--cr);color:#fff;border:none;border-radius:999px;font-family:var(--fb);font-size:.875rem;font-weight:600;cursor:pointer;transition:all .18s}
+.abtn:hover{background:#d94c3c;box-shadow:0 3px 10px var(--cr-g)}
+.abtn:active{transform:scale(.96)}
+
+.foot{text-align:center;color:var(--tf);font-size:.78rem;padding-bottom:1.5rem;line-height:1.7}
+.foot strong{color:var(--tm);font-weight:500}
+
+@media(max-width:480px){main{padding:1.25rem 1rem 3rem;gap:1.2rem}.rc{padding:1.25rem}.cats{gap:.3rem}.cat-btn{font-size:.7rem;padding:.26rem .7rem}}
+</style>
+</head>
+<body>
+<canvas id="confC"></canvas>
+
+<nav>
+  <div class="logo">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><path d="M12 2L12 12L17 7"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+    </svg>
+    <span class="logo-t"><span>creative</span> spin</span>
+  </div>
+  <span class="tag">no pressure, just play ✨</span>
+</nav>
+
+<main>
+  <div class="headline">
+    <h1>What will you create <em>today?</em></h1>
+    <p>Spin the wheel and let chance pick something fun — no goals, no deadlines, just a tiny creative adventure.</p>
+  </div>
+
+  <!-- Category filter -->
+  <div class="cats" id="catFilter" role="group" aria-label="Filter by category"></div>
+  <div class="count-badge" id="countBadge"></div>
+
+  <div class="wheel-wrap">
+    <div class="wheel-con">
+      <svg class="ptr" width="26" height="34" viewBox="0 0 26 34" fill="none">
+        <path d="M13 34 L0 6 Q13 -4 26 6 Z" fill="#C31F0F"/>
+        <path d="M13 30 L3 8 Q13 1 23 8 Z" fill="#e84c3a"/>
+        <circle cx="13" cy="10" r="3" fill="white" opacity=".55"/>
+      </svg>
+      <canvas id="wc" width="480" height="480"></canvas>
+      <button id="spinBtn" aria-label="Spin the wheel">SPIN!</button>
+    </div>
+    <div class="streak" id="strkEl" aria-live="polite"></div>
+  </div>
+
+  <div class="rc" id="rc" role="region" aria-live="polite">
+    <span class="re" id="re">🎨</span>
+    <div class="rl">Your creative pick 🎉</div>
+    <span class="rcat" id="rcatBadge"></span>
+    <div class="rtit" id="rtit">—</div>
+    <div class="rdesc" id="rdesc">—</div>
+    <div style="margin-top:.9rem">
+      <span class="rnudge" id="rnudge">✨ Just try it for 5 minutes</span>
+      <button class="ragain" id="rAgain">↻ Spin again</button>
+    </div>
+  </div>
+
+  <details class="acts">
+    <summary>
+      <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      View &amp; edit all activities
+      <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+    </summary>
+    <div class="agrid" id="agrid"></div>
+    <div class="aform">
+      <input type="text" class="ainp" id="aInp" placeholder="Add your own idea…" maxlength="60">
+      <button class="abtn" id="aBtn">+ Add</button>
+    </div>
+  </details>
+</main>
+
+<div class="foot">
+  <strong>Remember:</strong> Starting is the whole point. You don't have to finish, be good, or share it. 🌱<br>
+  <span style="font-size:.72rem">Inspired by Pinterest trends &amp; creative communities worldwide 💫</span>
+</div>
+
+<script>
+// ─── All Activities ────────────────────────────────────────────────────────────
+const ALL = [
+  // 🎨 Drawing & Painting
+  {name:"Doodle freely",      emoji:"✏️", cat:"Drawing",  desc:"Let your hand wander across the page — faces, spirals, patterns. No plan, just marks.",nudge:"Just 5 minutes"},
+  {name:"Blind contour draw", emoji:"👁️", cat:"Drawing",  desc:"Draw your own hand without looking at the paper. Keep the pen moving the whole time.",nudge:"Stranger = better"},
+  {name:"Sketch your view",   emoji:"🏙️", cat:"Drawing",  desc:"Look out a window. Do a rough 5-min sketch of exactly what's in front of you.",nudge:"Ugly is perfectly fine!"},
+  {name:"Recreate a painting",emoji:"🖼️", cat:"Drawing",  desc:"Pick a famous painting you love and copy it your own way. Style doesn't matter.",nudge:"No one's grading this"},
+  {name:"Draw your dream room",emoji:"🏠",cat:"Drawing",  desc:"Sketch your ideal room — floor plan, 3D view, whatever feels right. Just imagine.",nudge:"Dream big!"},
+  {name:"Design a character",  emoji:"🧙",cat:"Drawing",  desc:"Invent one person, creature, or alien. Give them a name, quirk, and favorite food.",nudge:"Totally counts as art"},
+  {name:"Watercolour florals", emoji:"🌸",cat:"Painting", desc:"Loose flower washes — blob colours onto wet paper and watch them bloom. No skill needed.",nudge:"Mess is the whole point"},
+  {name:"Paint with anything", emoji:"🎨",cat:"Painting", desc:"Use coffee, tea, ink, old makeup — anything liquid. Make abstract washes and shapes.",nudge:"The weirder the better"},
+  {name:"Oil pastel sunset",   emoji:"🌅",cat:"Painting", desc:"Layer oil pastels in warm sunset hues. Blend with your finger. Looks stunning every time.",nudge:"Fingers > brushes here"},
+  {name:"Colour something in", emoji:"🖍️",cat:"Painting", desc:"Find a colouring page online, print or trace it. Put on music and zone out completely.",nudge:"So therapeutic, I promise"},
+  // ✍️ Writing
+  {name:"Write a tiny poem",   emoji:"📝",cat:"Writing",  desc:"3 lines. No rhyme needed. Just write about something you can see or feel right now.",nudge:"It doesn't have to be good!"},
+  {name:"Write a scene",       emoji:"📖",cat:"Writing",  desc:"100–200 words. A café, a rooftop, a stranger's conversation. You choose.",nudge:"No story needed after"},
+  {name:"Make a tiny zine",    emoji:"📰",cat:"Writing",  desc:"Fold one A4 sheet into an 8-page booklet. Fill it with doodles, poems, lists, anything.",nudge:"One sheet of paper"},
+  {name:"Letter to future you",emoji:"💌",cat:"Writing",  desc:"Write to yourself 1 year from now. What do you hope has changed? What stays the same?",nudge:"Seal it and hide it"},
+  {name:"Start a nature journal",emoji:"🍃",cat:"Writing", desc:"Go outside and sketch + write notes about one plant, cloud, or insect you notice.",nudge:"10 minutes outside"},
+  // 🧵 Craft & Make
+  {name:"Try embroidery",      emoji:"🪡",cat:"Craft",    desc:"Simple running stitch on any fabric — a pillowcase, jeans, or old shirt. YouTube a basic stitch.",nudge:"One tiny section at a time"},
+  {name:"Make friendship bracelets",emoji:"💛",cat:"Craft",desc:"Braid or knot thread into a bracelet. The simplest pattern takes 10 minutes.",nudge:"Give one away ✨"},
+  {name:"Paint a tote bag",    emoji:"👜",cat:"Craft",    desc:"Get a plain canvas bag and go wild with fabric paint, stamps, or stencils.",nudge:"Your grocery trips just got cooler"},
+  {name:"Press flowers",       emoji:"🌼",cat:"Craft",    desc:"Collect small flowers or leaves. Press them flat in a heavy book for a week. Then frame them.",nudge:"Patience level: beginner"},
+  {name:"Make a candle",       emoji:"🕯️",cat:"Craft",    desc:"Melt old crayons or a cheap candle, pour into a mug or jar, add a wick. Scent optional.",nudge:"Smells amazing"},
+  {name:"Sculpt with clay",    emoji:"🏺",cat:"Craft",    desc:"Roll, pinch, and shape air-dry clay into a tiny bowl, ring dish, or creature.",nudge:"Air-dry = no oven needed"},
+  {name:"Make a collage",      emoji:"✂️",cat:"Craft",    desc:"Cut shapes, words, textures from old magazines or prints. Glue without overthinking.",nudge:"Just go by feel"},
+  {name:"Try Zentangle",       emoji:"🌀",cat:"Craft",    desc:"Fill a small square with a repeating ink pattern — grids, petals, scales. Meditative and beautiful.",nudge:"Black pen + 20 mins"},
+  {name:"Resin pour keychains",emoji:"💎",cat:"Craft",    desc:"Mix a tiny batch of resin with glitter or dried petals in a silicone mould. Like magic.",nudge:"Great for gifting too"},
+  // 📸 Visual & Photo
+  {name:"Photograph textures", emoji:"📷",cat:"Photo",    desc:"Hunt for 10 close-up textures around you — bark, fabric, rust, food, paper.",nudge:"Your phone is plenty"},
+  {name:"Make a mood board",   emoji:"🗂️",cat:"Photo",    desc:"Cut or print images that match a feeling. Arrange on paper by instinct alone. No theme needed.",nudge:"Intuition only"},
+  {name:"Flat lay photo shoot",emoji:"🍋",cat:"Photo",    desc:"Pick 5–8 objects from around you, arrange on a flat surface, and photograph from above.",nudge:"Natural light is magic"},
+  {name:"Vision board",        emoji:"🌟",cat:"Photo",    desc:"Tear out images for a made-up dream life, a character, or a season. Stick on paper.",nudge:"Nothing is too big to wish"},
+  // 🎵 Music & Sound
+  {name:"Make a playlist",     emoji:"🎶",cat:"Music",    desc:"Build a playlist for a made-up movie, a season, or a completely fictional character.",nudge:"This is worldbuilding"},
+  {name:"Learn 3 chords",      emoji:"🎸",cat:"Music",    desc:"Guitar, ukulele, or even a piano app — look up 3 easy chords and strum them in a loop.",nudge:"15 minutes is enough"},
+  {name:"Hum something new",   emoji:"🎵",cat:"Music",    desc:"Make up a melody on the spot. Record it on your phone. It doesn't need words or structure.",nudge:"Your voice counts as an instrument"},
+  // 🪴 Space & Objects
+  {name:"Rearrange something", emoji:"🪴",cat:"Space",    desc:"Move a plant, shelf, or corner of your room into an arrangement that feels just right.",nudge:"Your space, your rules"},
+  {name:"Make a fairy garden",  emoji:"🧚",cat:"Space",   desc:"Fill a small pot or bowl with tiny plants, pebbles, and little found objects.",nudge:"Nature + imagination"},
+  {name:"Paint rocks",         emoji:"🪨",cat:"Space",    desc:"Find smooth pebbles and paint tiny patterns, words, or faces on them. Leave one somewhere.",nudge:"Random act of art"},
+  {name:"Hand lettering",      emoji:"🖊️",cat:"Drawing",  desc:"Pick a word you love and practise writing it in 10 different styles — loops, angles, bold.",nudge:"Any pen will do"},
+  {name:"Try origami",         emoji:"🪿",cat:"Craft",    desc:"Pick one shape — a crane, frog, or boat. YouTube it and fold slowly with any paper.",nudge:"One sheet of paper"},
+];
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let activities = [...ALL];
+let spinning = false;
+let angle = 0;
+let lastPick = -1;
+let spins = 0;
+let activeCategory = "All";
+
+const CATS = ["All", ...["Drawing","Painting","Writing","Craft","Photo","Music","Space"]];
+
+// ─── Canvas & Draw ────────────────────────────────────────────────────────────
+const wc = document.getElementById("wc");
+const ctx = wc.getContext("2d");
+
+// Alternating warm/cool fills
+const FILLS = ["#FDECEA","#C0CFDB","#FBF0EE","#D5E2EC","#F9E5E2","#E7EFF4","#F4DBD9","#CAE0EB","#FEF0EE","#D0DDE8"];
+const TCOLS = ["#8c3025","#3a5e76","#8c3025","#3a5e76","#8c3025","#3a5e76","#8c3025","#3a5e76","#8c3025","#3a5e76"];
+
+// Per-category accent colors for badge
+const CAT_COLORS = {Drawing:"#C31F0F",Painting:"#e84c3a",Writing:"#8fa8bc",Craft:"#c97060",Photo:"#6a8fae",Music:"#9b6a4a",Space:"#6a9e7f",All:"#7a6762"};
+
+function drawWheel(a){
+  const n=activities.length, sl=(2*Math.PI)/n;
+  const cx=wc.width/2, cy=wc.height/2, r=cx-6;
+  ctx.clearRect(0,0,wc.width,wc.height);
+  for(let i=0;i<n;i++){
+    const s=a+i*sl, e=s+sl;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,s,e); ctx.closePath();
+    ctx.fillStyle=FILLS[i%FILLS.length]; ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,0.85)"; ctx.lineWidth=2; ctx.stroke();
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(s+sl/2); ctx.textAlign="right";
+    const rT=r-12;
+    const es=Math.max(11,Math.min(16,190/n));
+    ctx.font=es+"px sans-serif"; ctx.fillStyle=TCOLS[i%TCOLS.length];
+    ctx.fillText(activities[i].emoji,rT,4);
+    const ls=Math.max(8,Math.min(11,170/n));
+    ctx.font="600 "+ls+"px 'DM Sans',sans-serif";
+    const mw=rT-es-6;
+    let lb=activities[i].name;
+    while(ctx.measureText(lb).width>mw&&lb.length>4)lb=lb.slice(0,-1);
+    if(lb!==activities[i].name)lb+="\u2026";
+    ctx.fillText(lb,rT-es-3,4);
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,2*Math.PI);
+  ctx.strokeStyle="rgba(192,207,219,0.55)"; ctx.lineWidth=4; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx,cy,28,0,2*Math.PI);
+  ctx.fillStyle="#fff"; ctx.fill();
+  ctx.strokeStyle="rgba(195,31,15,0.18)"; ctx.lineWidth=2.5; ctx.stroke();
+}
+
+// ─── Audio ────────────────────────────────────────────────────────────────────
+let ac=null;
+function getAC(){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();return ac;}
+function tick(){try{const a=getAC(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=500+Math.random()*140;g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.038);o.start(a.currentTime);o.stop(a.currentTime+.04);}catch(e){}}
+function chime(){try{const a=getAC();[[523.25,0],[659.25,130],[783.99,260],[1046.5,390]].forEach(([f,d])=>{const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);const t=a.currentTime+d/1000;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+.38);o.start(t);o.stop(t+.4);});}catch(e){}}
+
+// ─── Confetti ─────────────────────────────────────────────────────────────────
+const cc=document.getElementById("confC"),cctx=cc.getContext("2d");
+let bits=[];
+const CCOLS=["#C31F0F","#C0CFDB","#f9a825","#66bb6a","#ef5350","#42a5f5","#ab47bc","#ffd54f","#ff7043","#26c6da"];
+function confetti(){
+  cc.width=window.innerWidth;cc.height=window.innerHeight;bits=[];
+  for(let i=0;i<160;i++)bits.push({x:Math.random()*cc.width,y:-10-Math.random()*120,w:5+Math.random()*9,h:3+Math.random()*6,c:CCOLS[Math.floor(Math.random()*CCOLS.length)],r:Math.random()*360,rv:(Math.random()-.5)*9,vx:(Math.random()-.5)*3.5,vy:3+Math.random()*4.5,life:1});
+  requestAnimationFrame(runConf);
+}
+function runConf(){
+  cctx.clearRect(0,0,cc.width,cc.height);
+  let a=false;
+  bits.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.r+=b.rv;b.vy+=.08;b.life-=.007;const al=Math.max(0,b.life);if(al>0){a=true;cctx.save();cctx.globalAlpha=al;cctx.translate(b.x,b.y);cctx.rotate(b.r*Math.PI/180);cctx.fillStyle=b.c;cctx.fillRect(-b.w/2,-b.h/2,b.w,b.h);cctx.restore();}});
+  if(a)requestAnimationFrame(runConf);else cctx.clearRect(0,0,cc.width,cc.height);
+}
+
+// ─── Floaties ─────────────────────────────────────────────────────────────────
+function floaties(emoji){
+  const btn=document.getElementById("spinBtn"),r=btn.getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  for(let i=0;i<7;i++){const el=document.createElement("div");el.className="float-e";el.textContent=emoji;el.style.left=(cx-20+Math.random()*40)+"px";el.style.top=(cy-10)+"px";el.style.animationDelay=(i*.09)+"s";document.body.appendChild(el);setTimeout(()=>el.remove(),1700);}
+}
+
+// ─── Spin ─────────────────────────────────────────────────────────────────────
+function easeOut(t){return 1-Math.pow(1-t,4);}
+function spin(){
+  if(spinning)return;
+  spinning=true;
+  const btn=document.getElementById("spinBtn");
+  btn.disabled=true; btn.classList.add("going"); btn.textContent="…";
+  document.getElementById("rc").classList.remove("vis");
+  const n=activities.length, sl=(2*Math.PI)/n;
+  let ti=Math.floor(Math.random()*n);
+  if(n>1&&ti===lastPick)ti=(ti+1)%n;
+  const sc=-Math.PI/2-(ti*sl+sl/2);
+  const nm=((sc%(2*Math.PI))+4*Math.PI)%(2*Math.PI);
+  const cur=((angle%(2*Math.PI))+4*Math.PI)%(2*Math.PI);
+  let ex=nm-cur; if(ex<0)ex+=2*Math.PI;
+  const target=angle+ex+(5+Math.random()*5)*2*Math.PI;
+  const start=angle, dur=4700+Math.random()*900, t0=performance.now();
+  let tkTimeout=null;
+  function scheduleTick(){const el=performance.now()-t0;const p=el/dur;const rpm=Math.max(.3,(1-easeOut(p))*14);const iv=Math.max(35,580/rpm);tick();if(spinning)tkTimeout=setTimeout(scheduleTick,iv);}
+  scheduleTick();
+  function frame(now){
+    const t=Math.min((now-t0)/dur,1);
+    angle=start+(target-start)*easeOut(t);
+    drawWheel(angle);
+    if(t<1){requestAnimationFrame(frame);}
+    else{clearTimeout(tkTimeout);angle=target;drawWheel(angle);spinning=false;btn.disabled=false;btn.classList.remove("going");btn.textContent="SPIN!";lastPick=ti;spins++;showResult(ti);updateStreak();}
+  }
+  requestAnimationFrame(frame);
+}
+
+function showResult(i){
+  const a=activities[i], card=document.getElementById("rc");
+  const emoji=document.getElementById("re");
+  document.getElementById("rtit").textContent=a.name;
+  document.getElementById("rdesc").textContent=a.desc;
+  document.getElementById("rnudge").textContent="✨ "+a.nudge;
+  emoji.textContent=a.emoji;
+  const cb=document.getElementById("rcatBadge");
+  cb.textContent=a.cat;
+  cb.style.background=(CAT_COLORS[a.cat]||"#999")+"22";
+  cb.style.color=CAT_COLORS[a.cat]||"#999";
+  card.classList.add("vis");
+  setTimeout(()=>card.classList.add("pop"),10);
+  setTimeout(()=>card.classList.remove("pop"),520);
+  emoji.classList.remove("boing"); void emoji.offsetWidth; emoji.classList.add("boing");
+  setTimeout(()=>emoji.classList.remove("boing"),700);
+  confetti(); chime(); floaties(a.emoji);
+  setTimeout(()=>card.scrollIntoView({behavior:"smooth",block:"nearest"}),120);
+}
+
+function updateStreak(){
+  const el=document.getElementById("strkEl");
+  if(spins===1) el.innerHTML=`<span class="sbadge">🎉 First spin!</span> You're on a roll!`;
+  else if(spins>1) el.innerHTML=`<span class="sbadge">🔥 ${spins} spins!</span> Look at you being creative!`;
+}
+
+// ─── Category Filter ──────────────────────────────────────────────────────────
+function buildCatFilter(){
+  const div=document.getElementById("catFilter");
+  div.innerHTML="";
+  CATS.forEach(c=>{
+    const b=document.createElement("button");
+    b.className="cat-btn"+(c===activeCategory?" active":"");
+    b.textContent=c==="All"?"🎲 All":c;
+    b.addEventListener("click",()=>{
+      activeCategory=c;
+      activities=c==="All"?[...ALL]:ALL.filter(a=>a.cat===c);
+      document.querySelectorAll(".cat-btn").forEach(x=>x.classList.remove("active"));
+      b.classList.add("active");
+      drawWheel(angle);
+      renderChips();
+      updateCount();
+      document.getElementById("rc").classList.remove("vis");
+    });
+    div.appendChild(b);
+  });
+}
+
+function updateCount(){
+  document.getElementById("countBadge").innerHTML=`<strong>${activities.length}</strong> activities on the wheel`;
+}
+
+// ─── Chips ────────────────────────────────────────────────────────────────────
+function renderChips(){
+  const g=document.getElementById("agrid"); g.innerHTML="";
+  activities.forEach(a=>{
+    const c=document.createElement("div"); c.className="achip";
+    c.innerHTML=`<span>${a.emoji}</span>${a.name}`;
+    c.title=a.desc; g.appendChild(c);
+  });
+}
+
+// ─── Add activity ─────────────────────────────────────────────────────────────
+document.getElementById("aBtn").addEventListener("click",()=>{
+  const inp=document.getElementById("aInp"),v=inp.value.trim();
+  if(!v)return;
+  const na={name:v,emoji:"⭐",cat:"Custom",desc:"Your very own creative idea — just go for it!",nudge:"You added this one ✨"};
+  ALL.push(na);
+  if(activeCategory==="All"||activeCategory==="Custom")activities.push(na);
+  inp.value=""; drawWheel(angle); renderChips(); updateCount();
+});
+document.getElementById("aInp").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("aBtn").click();});
+document.getElementById("spinBtn").addEventListener("click",spin);
+document.getElementById("rAgain").addEventListener("click",()=>{document.getElementById("rc").classList.remove("vis");setTimeout(spin,200);});
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+buildCatFilter();
+drawWheel(angle);
+renderChips();
+updateCount();
+</script>
+</body>
+</html>
